@@ -1,0 +1,25 @@
+const handleLogin = async (e) => {
+  e.preventDefault();
+
+  if (!form.email || !form.password) {
+    setError("Email et mot de passe requis.");
+    setMessage("");
+    return;
+  }
+
+  try {
+    await signInWithEmailAndPassword(auth, form.email, form.password);
+    setMessage("Connexion réussie !");
+    setError("");
+
+    const user = auth.currentUser;
+    if (user) {
+      const data = await getUserData(user.uid);
+      console.log("Profil :", data);
+    }
+
+  } catch (err) {
+    setError("Email ou mot de passe incorrect.");
+    setMessage("");
+  }
+};
