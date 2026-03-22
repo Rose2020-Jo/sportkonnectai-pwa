@@ -3,12 +3,12 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "TA_CLE_API",
-  authDomain: "TON_PROJET.firebaseapp.com",
-  projectId: "TON_PROJET",
-  storageBucket: "TON_PROJET.appspot.com",
-  messagingSenderId: "XXXX",
-  appId: "XXXX"
+  apiKey: "AIzaSyC3taASKZ26HbPFtTqa3wAyk1sBFM3kcD4",
+  authDomain: "sportkonnectai-pwa.firebaseapp.com",
+  projectId: "sportkonnectai-pwa",
+  storageBucket: "sportkonnectai-pwa.appspot.com",
+  messagingSenderId: "331531479492",
+  appId: "1:331531479492:web:9895b4066aeb80de1adc91"
 };
 
 const app = initializeApp(firebaseConfig);

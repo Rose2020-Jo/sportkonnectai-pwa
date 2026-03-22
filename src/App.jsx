@@ -1,246 +1,65 @@
-import { useState } from "react";
-import "./App.css";
-
-import { auth, db } from "./firebase";
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword
-} from "firebase/auth";
-import {
-  setDoc,
-  doc,
-  getDoc
-} from "firebase/firestore";
+import { useEffect, useState } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { supabase } from "./supabase";
+import Dashboard from "./pages/Dashboard";
+import Profile from "./pages/Profile";
+import Offers from "./pages/Offers";
+import Negotiation from "./pages/Negotiation";
+import Contract from "./pages/Contract";
+import ScamProtection from "./pages/ScamProtection";
+import AuthScreen from "./pages/AuthScreen";
+import BottomNav from "./components/BottomNav";
 
 function App() {
-  const [screen, setScreen] = useState("home"); // home | register | login | profile
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const [userData, setUserData] = useState(null);
+  const [user, setUser] = useState(null);
+  const [loadingUser, setLoadingUser] = useState(true);
+  // const navigate = useNavigate();
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
+  useEffect(() => {
+    const getUser = async () => {
+      const { data } = await supabase.auth.getUser();
+      setUser(data.user || null);
+      setLoadingUser(false);
+    };
+    getUser();
 
-  // ---------------------- RÉCUPÉRATION DES DONNÉES FIRESTORE ----------------------
-  const getUserData = async (uid) => {
-    const ref = doc(db, "users", uid);
-    const snap = await getDoc(ref);
-
-    if (snap.exists()) {
-      return snap.data();
-    } else {
-      return null;
-    }
-  };
-
-  // ---------------------- INSCRIPTION FIREBASE ----------------------
-  const handleRegister = async (e) => {
-    e.preventDefault();
-
-    if (!form.name || !form.email || !form.password) {
-      setError("Tous les champs sont obligatoires.");
-      setMessage("");
-      return;
-    }
-
-    try {
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        form.email,
-        form.password
-      );
-
-      const user = userCredential.user;
-
-      await setDoc(doc(db, "users", user.uid), {
-        name: form.name,
-        email: form.email,
-        createdAt: new Date()
-      });
-
-      setMessage(`Bienvenue ${form.name} !`);
-      setError("");
-
-      const data = await getUserData(user.uid);
-      setUserData(data);
-      setScreen("profile");
-
-    } catch (err) {
-      setError(err.message);
-      setMessage("");
-    }
-  };
-
-  // ---------------------- CONNEXION FIREBASE ----------------------
-  const handleLogin = async (e) => {
-    e.preventDefault();
-
-    if (!form.email || !form.password) {
-      setError("Email et mot de passe requis.");
-      setMessage("");
-      return;
-    }
-
-    try {
-      await signInWithEmailAndPassword(auth, form.email, form.password);
-
-      const user = auth.currentUser;
-
-      if (user) {
-        const data = await getUserData(user.uid);
-        setUserData(data);
-        setScreen("profile");
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setUser(session?.user || null);
       }
+    );
 
-      setMessage("");
-      setError("");
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
-    } catch {
-      setError("Email ou mot de passe incorrect.");
-      setMessage("");
-    }
-  };
+  if (loadingUser) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-slate-950 text-white">
+        Chargement...
+      </div>
+    );
+  }
 
-  // ---------------------- DÉCONNEXION ----------------------
-  const handleLogout = () => {
-    auth.signOut();
-    setUserData(null);
-    setForm({ name: "", email: "", password: "" });
-    setScreen("home");
-  };
+  if (!user) {
+    return <AuthScreen />;
+  }
 
   return (
-    <div className="container">
-
-      {/* ---------------- ÉCRAN D’ACCUEIL ---------------- */}
-      {screen === "home" && (
-        <div className="home-screen">
-          <h1>Écran d'accueil</h1>
-
-          <img src="/logo.jpg" alt="SportKonnectAI Logo" className="logo" />
-
-          <h2>SportKonnectAI</h2>
-
-          <div className="buttons">
-            <button className="btn" onClick={() => setScreen("register")}>
-              Créer un compte
-            </button>
-            <button className="btn" onClick={() => setScreen("login")}>
-              Se connecter
-            </button>
-          </div>
-
-          <footer>
-            <a href="#">Termes et Conditions</a> |{" "}
-            <a href="#">Politique de confidentialité</a>
-          </footer>
-        </div>
-      )}
-
-      {/* ---------------- FORMULAIRE INSCRIPTION ---------------- */}
-      {screen === "register" && (
-        <div className="form-screen">
-          <h2>Créer un compte</h2>
-
-          <form onSubmit={handleRegister}>
-            <input
-              type="text"
-              name="name"
-              placeholder="Nom complet"
-              value={form.name}
-              onChange={handleChange}
-            />
-
-            <input
-              type="email"
-              name="email"
-              placeholder="Email"
-              value={form.email}
-              onChange={handleChange}
-            />
-
-            <input
-              type="password"
-              name="password"
-              placeholder="Mot de passe"
-              value={form.password}
-              onChange={handleChange}
-            />
-
-            <button className="btn" type="submit">
-              Créer mon compte
-            </button>
-          </form>
-
-          {error && <p className="error">{error}</p>}
-          {message && <p className="success">{message}</p>}
-
-          <button className="link" onClick={() => setScreen("home")}>
-            Retour
-          </button>
-        </div>
-      )}
-
-      {/* ---------------- FORMULAIRE CONNEXION ---------------- */}
-      {screen === "login" && (
-        <div className="form-screen">
-          <h2>Se connecter</h2>
-
-          <form onSubmit={handleLogin}>
-            <input
-              type="email"
-              name="email"
-              placeholder="Email"
-              value={form.email}
-              onChange={handleChange}
-            />
-
-            <input
-              type="password"
-              name="password"
-              placeholder="Mot de passe"
-              value={form.password}
-              onChange={handleChange}
-            />
-
-            <button className="btn" type="submit">
-              Connexion
-            </button>
-          </form>
-
-          {error && <p className="error">{error}</p>}
-          {message && <p className="success">{message}</p>}
-
-          <button className="link" onClick={() => setScreen("home")}>
-            Retour
-          </button>
-        </div>
-      )}
-
-      {/* ---------------- ÉCRAN PROFIL ---------------- */}
-      {screen === "profile" && userData && (
-        <div className="profile-screen">
-          <h2>Mon Profil</h2>
-
-          <p><strong>Nom :</strong> {userData.name}</p>
-          <p><strong>Email :</strong> {userData.email}</p>
-          <p>
-            <strong>Compte créé le :</strong>{" "}
-            {new Date(userData.createdAt.seconds * 1000).toLocaleString()}
-          </p>
-
-          <button className="btn" onClick={handleLogout}>
-            Déconnexion
-          </button>
-
-          <button className="link" onClick={() => setScreen("home")}>
-            Retour à l'accueil
-          </button>
-        </div>
-      )}
-
+    <div className="min-h-screen bg-slate-950 text-white flex flex-col">
+      <div className="flex-1 pb-16">
+        <Routes>
+          <Route path="/" element={<Dashboard user={user} />} />
+          <Route path="/profile" element={<Profile user={user} />} />
+          <Route path="/offers" element={<Offers user={user} />} />
+          <Route path="/negotiation/:contractId" element={<Negotiation user={user} />} />
+          <Route path="/contract/:contractId" element={<Contract user={user} />} />
+          <Route path="/protection" element={<ScamProtection user={user} />} />
+          <Route path="*" element={<Navigate to="/" />} />
+        </Routes>
+      </div>
+      <BottomNav />
     </div>
   );
 }
